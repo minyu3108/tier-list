@@ -1,886 +1,843 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tier List 排序器</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工具櫃</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-/* Layout: toolbar on top. Wide screens: tiers on the left, sticky unranked pool on the right.
-   Narrow screens: tiers stacked, unranked pool docked to the bottom edge so it stays reachable while dragging. */
-:root{
-  --bg:#f4f5f7; --surface:#ffffff; --surface-2:#eceef2; --zone:#e6e8ee; --line:#d9dce3;
-  --fg:#1b1e26; --muted:#6a7080; --accent:#3a56d4; --accent-fg:#ffffff; --danger:#c8372d;
-  --font:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
-  --cell:112px; --fit:cover;
+/* 版面概念：打洞板（pegboard）上掛著一張張編號的工具吊牌。
+   色彩：冷灰底、墨藍文字、鈷藍強調色。 */
+:root {
+  --bg: #e9ecf0;
+  --peg: #c3c9d3;
+  --surface: #fbfcfd;
+  --ink: #18202c;
+  --muted: #566075;
+  --line: #cdd3dd;
+  --accent: #2f4bff;
+  --accent-ink: #ffffff;
+  --ok: #17794a;
+  --warn: #9a6200;
+  --plan: #5d6679;
+  --yellow: #e0a800;
+  --tl1: 66%;
+  --tl2: 50%;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#14161b; --surface:#1d2027; --surface-2:#272b34; --zone:#23262e; --line:#343945;
-    --fg:#e8eaf0; --muted:#9097a6; --accent:#8da2ff; --accent-fg:#10131c; --danger:#ff7b70;
-    color-scheme:dark;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161d;
+    --peg: #242c38;
+    --surface: #1a2029;
+    --ink: #e8ecf2;
+    --muted: #9aa5b8;
+    --line: #2b3442;
+    --accent: #8499ff;
+    --accent-ink: #0e1220;
+    --ok: #55c98c;
+    --warn: #e0a83c;
+    --plan: #9aa5b8;
+    --yellow: #f2c94c;
+    --tl1: 40%;
+    --tl2: 30%;
+    color-scheme: dark;
   }
 }
-:root[data-theme="dark"]{
-  --bg:#14161b; --surface:#1d2027; --surface-2:#272b34; --zone:#23262e; --line:#343945;
-  --fg:#e8eaf0; --muted:#9097a6; --accent:#8da2ff; --accent-fg:#10131c; --danger:#ff7b70;
-  color-scheme:dark;
+:root[data-theme="dark"] {
+  --bg: #12161d;
+  --peg: #242c38;
+  --surface: #1a2029;
+  --ink: #e8ecf2;
+  --muted: #9aa5b8;
+  --line: #2b3442;
+  --accent: #8499ff;
+  --accent-ink: #0e1220;
+  --ok: #55c98c;
+  --warn: #e0a83c;
+  --plan: #9aa5b8;
+    --yellow: #f2c94c;
+  --tl1: 40%;
+  --tl2: 30%;
+  color-scheme: dark;
 }
 
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{
-  margin:0; background:var(--bg); color:var(--fg);
-  font-family:var(--font); font-size:14px; line-height:1.5;
-  padding-block:16px;
-  padding-left:max(16px, env(safe-area-inset-left, 0px));
-  padding-right:max(16px, env(safe-area-inset-right, 0px));
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100%;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--peg) 1.6px, transparent 1.8px);
+  background-size: 26px 26px;
+  background-position: 13px 13px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.6;
 }
-body.dragging{-webkit-user-select:none; user-select:none}
-h1,h2{margin:0}
-button{font:inherit; color:inherit}
+.wrap { max-width: 1760px; margin: 0 auto; padding: 40px clamp(18px, 3.5vw, 56px) 56px; }
 
-/* toolbar */
-.toolbar{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin-bottom:12px}
-.toolbar h1{font-size:17px; font-weight:600; letter-spacing:.01em}
-.actions{display:flex; flex-wrap:wrap; gap:8px}
-.btn{
-  min-height:44px; padding:0 16px; border-radius:8px; border:1px solid var(--line);
-  background:var(--surface); color:var(--fg); font-weight:500; cursor:pointer;
-  -webkit-tap-highlight-color:transparent;
+/* 標題區 */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .14em;
+  color: var(--muted);
+  margin: 0 0 6px;
 }
-.btn:hover{background:var(--surface-2)}
-.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-fg)}
-.btn.primary:hover{filter:brightness(1.06)}
-.btn.danger{color:var(--danger); border-color:currentColor}
-.btn:disabled{opacity:.45; cursor:not-allowed}
-.btn:focus-visible,.link:focus-visible,.sw:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+h1 {
+  margin: 0;
+  font-size: clamp(52px, 15vw, 112px);
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.lede { margin: 14px 0 0; max-width: 34em; color: var(--muted); font-size: 16px; }
 
-.list-title{
-  display:block; width:100%; margin:0 0 12px; padding:6px 4px; border:0; border-bottom:2px solid var(--line);
-  border-radius:0; background:transparent; color:var(--fg); font:700 22px/1.3 var(--font);
-}
-.list-title::placeholder{color:var(--muted); font-weight:500}
-.list-title:focus-visible{outline:none; border-bottom-color:var(--accent)}
+.topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 6px; }
+.topline .eyebrow { margin: 0; }
+.sheet-link { flex: none; font-size: 13px; padding: 4px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.sheet-link:hover { border-color: var(--accent); }
+.sheet-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* layout */
-.layout{display:block}
-.tiers{display:flex; flex-direction:column; gap:8px; margin-bottom:12px}
-@media (min-width:760px){
-  .layout{display:grid; grid-template-columns:minmax(0,1fr) clamp(220px,28vw,320px); gap:12px; align-items:start}
-  .tiers{margin-bottom:0}
-  .pool-wrap{position:sticky; top:12px; max-height:min(calc(100dvh - 24px), 900px)}
+/* 控制列 */
+.controls {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
-@media (max-width:759.98px){
-  .pool-wrap{
-    position:sticky; bottom:0; z-index:5; max-height:min(42dvh, 340px);
-    padding-bottom:env(safe-area-inset-bottom, 0px);
-    box-shadow:0 -8px 18px rgba(10,12,18,.16);
-  }
+.search {
+  position: relative;
 }
+.search input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px 0 44px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  outline: none;
+}
+.search input::placeholder { color: var(--muted); }
+.search input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.search svg { position: absolute; left: 14px; top: 14px; width: 20px; height: 20px; stroke: var(--muted); fill: none; stroke-width: 2; stroke-linecap: round; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.chip {
+  flex: none;
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 14px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.chip .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-left: 6px; }
+.chip:hover { border-color: var(--accent); }
+.chip:focus-visible, .btn:focus-visible, .card a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.chip[aria-pressed="true"] .n { color: inherit; opacity: .7; }
 
-/* tiers */
-.tier{
-  display:grid; grid-template-columns:clamp(64px,14vw,96px) minmax(0,1fr);
-  border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--zone);
-}
-.tier-label{
-  border:0; padding:8px 6px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
-  font:700 15px/1.25 var(--font); text-align:center; cursor:pointer; overflow-wrap:anywhere;
-  min-height:calc(var(--cell) + 8px); -webkit-tap-highlight-color:transparent;
-}
-.tier-label svg{opacity:.5; flex:none}
-.tier-label:focus-visible{outline:3px solid var(--accent); outline-offset:-3px}
+.bar { margin: 22px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.count { margin: 0; font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.seg { display: flex; flex: none; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.seg button { font: inherit; font-size: 13.5px; padding: 5px 14px; color: var(--ink); background: transparent; border: 0; cursor: pointer; }
+.seg button + button { border-left: 1.5px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 
-/* shared drop zones */
-.zone{display:flex; flex-wrap:wrap; align-content:flex-start; gap:4px; padding:4px; min-height:calc(var(--cell) + 8px)}
-.tier-zone:empty::before{content:"拖到這裡"; align-self:center; padding-left:10px; color:var(--muted); font-size:13px}
-
-.item{
-  flex:none; width:var(--cell); height:var(--cell); border-radius:6px; overflow:hidden;
-  background:var(--surface-2); cursor:grab;
-  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+/* 吊牌卡片 */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 14px 12px;
 }
-body.instant .item{touch-action:none}
-.item.text{display:flex; align-items:center; justify-content:center; padding:6px; text-align:center; font-weight:600; font-size:calc(var(--cell) * .15); line-height:1.25; box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
-.item.text .tt{max-height:100%; overflow:hidden; overflow-wrap:anywhere; white-space:pre-line; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4}
-.item img{
-  display:block; width:100%; height:100%; object-fit:var(--fit);
-  pointer-events:none; -webkit-user-drag:none;
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 30px 12px 12px;
+  transition: transform .18s ease, border-color .18s ease;
 }
-.sortable-ghost{opacity:.35; outline:2px dashed var(--accent); outline-offset:-2px}
-.sortable-fallback{opacity:.95 !important; box-shadow:0 10px 24px rgba(0,0,0,.3); cursor:grabbing}
-
-/* pool */
-.pool-wrap{display:flex; flex-direction:column; min-height:0; background:var(--surface); border:1px solid var(--line); border-radius:12px}
-.pool-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 10px 6px}
-.pool-head h2{font-size:15px; font-weight:600}
-.count{margin-left:4px; color:var(--muted); font-weight:500; font-variant-numeric:tabular-nums}
-.pool-zone{flex:1 1 auto; min-height:calc(var(--cell) + 8px); overflow:auto; overscroll-behavior:contain}
-.note{padding:0 10px 8px; font-size:13px; color:var(--muted)}
-.note .link{margin-left:6px}
-.link{border:0; background:none; padding:2px 0; color:var(--accent); font-weight:600; text-decoration:underline; cursor:pointer}
-.trash{
-  flex:0 1 150px; min-height:40px; padding:0; align-items:center; justify-content:center;
-  border:1.5px dashed var(--danger); border-radius:8px; color:var(--danger); font-size:12px; font-weight:500;
+.card:hover { transform: translateY(-3px); border-color: var(--accent); }
+.card::before { /* 吊牌上的洞 */
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
 }
-.trash::before{content:"拖到這裡刪除"}
-.trash .item{display:none}
-.trash.hot{background:color-mix(in srgb, var(--danger) 16%, transparent)}
-
-/* sheets */
-.scrim{
-  position:fixed; inset:0; z-index:50; background:rgba(10,12,18,.5);
-  display:flex; align-items:flex-end; justify-content:center;
-  padding:env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-}
-.sheet{
-  width:min(480px,100%); max-height:90%; overflow:auto; padding:16px 16px 18px;
-  background:var(--surface); color:var(--fg); border:1px solid var(--line); border-radius:14px 14px 0 0;
-}
-@media (min-width:760px){ .scrim{align-items:center} .sheet{border-radius:14px} }
-.sheet h2{font-size:17px; font-weight:600}
-.field{display:grid; gap:6px; margin:16px 0 0}
-.field>span{font-size:13px; color:var(--muted)}
-.field input[type="text"]{
-  height:44px; padding:0 12px; border:1px solid var(--line); border-radius:8px;
-  background:var(--bg); color:var(--fg); font:inherit; font-size:16px;
-}
-.field input[type="text"]:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
-.field input[type="range"]{width:100%; accent-color:var(--accent)}
-.field textarea{width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); font:inherit; font-size:16px; line-height:1.4; resize:vertical}
-.field textarea:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
-.swatches{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
-.sw{width:36px; height:36px; border-radius:8px; border:2px solid transparent; box-shadow:inset 0 0 0 1px rgba(0,0,0,.2); cursor:pointer; padding:0}
-.sw[aria-pressed="true"]{border-color:var(--fg)}
-.swatches input[type="color"]{width:36px; height:36px; padding:0; border:1px solid var(--line); border-radius:8px; background:none; cursor:pointer}
-.seg{display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden}
-.seg button{flex:1; min-height:42px; border:0; background:var(--surface); cursor:pointer}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button[aria-pressed="true"]{background:var(--accent); color:var(--accent-fg); font-weight:600}
-.row{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px}
-.row.end{justify-content:space-between; align-items:center}
-.export-img{display:block; max-width:100%; height:auto; margin-top:12px; border-radius:8px; background:#17181c}
-.sheet .hint{margin:10px 0 0; font-size:13px; color:var(--muted)}
-
-.toast{
-  position:fixed; left:50%; transform:translateX(-50%); z-index:60;
-  top:calc(env(safe-area-inset-top, 0px) + 12px); max-width:calc(100% - 32px);
-  padding:10px 16px; border-radius:999px; background:var(--fg); color:var(--bg);
-  font-size:14px; font-weight:500; text-align:center;
+.card .no {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
 }
 
-@media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important} }
+.thumb {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(135deg, hsl(var(--h) 50% var(--tl1)), hsl(calc(var(--h) + 40) 55% var(--tl2)));
+  display: grid;
+  place-items: center;
+}
+.thumb .ch { font-size: 38px; font-weight: 900; color: rgba(255,255,255,.9); line-height: 1; }
+.grid:not(.list):not(.icons) .thumb { max-height: 190px; }
+.thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+@media (max-width: 560px) { .thumb { aspect-ratio: 3 / 1; } }
+.card h2 { margin: 10px 0 2px; font-size: 17.5px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
+.card p.desc { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; flex: 1; overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
+.tags li { font-size: 12px; padding: 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--ink); }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 8px; border-top: 1.5px dashed var(--line); }
+.author { font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.open {
+  flex: none;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 5px 13px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+.open:hover { filter: brightness(1.08); }
+.acts { display: flex; align-items: center; gap: 8px; flex: none; }
+.open.sub { padding: 3.5px 11px; background: transparent; color: var(--ink); border: 1.5px solid var(--line); font-weight: 500; }
+.open.sub:hover { border-color: var(--accent); filter: none; }
+.open.off { background: transparent; color: var(--muted); border: 1.5px solid var(--line); font-weight: 500; }
+
+.empty { text-align: center; padding: 48px 12px; color: var(--muted); }
+.btn { font: inherit; padding: 8px 18px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; margin-top: 10px; }
+
+footer { margin-top: 44px; font-size: 13px; color: var(--muted); }
+footer .src { font-family: var(--font-mono); }
+footer code { font-family: var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+
+
+.main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.card h2 { display: flex; align-items: center; gap: 8px; }
+.title-btn { font: inherit; font-weight: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.title-btn::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.title-btn:focus-visible { outline: none; }
+.title-btn:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 2px; }
+.card p.desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.acts { position: relative; z-index: 1; }
+
+.dot { --c: var(--plan); display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+.dot.ok { --c: var(--ok); }
+.dot.warn { --c: var(--yellow); }
+.subbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -6px 0 12px; }
+.sortctl { display: flex; gap: 8px; }
+.legend { display: flex; gap: 16px; margin: 0; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+
+/* 清單檢視 */
+.grid.list { grid-template-columns: 1fr; gap: 10px; }
+.list .card { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 10px 12px; }
+.list .card::before, .list .no, .list .tags, .list .author { display: none; }
+.list .thumb { aspect-ratio: 1; border-radius: 8px; }
+.list .thumb .ch { font-size: 24px; }
+.list .card h2 { margin: 0; font-size: 17px; }
+.list .card p.desc { -webkit-line-clamp: 1; font-size: 13.5px; }
+.list .foot { margin: 0; padding: 0; border-top: 0; }
+@media (max-width: 560px) {
+  .list .card { grid-template-columns: 48px minmax(0, 1fr); }
+  .list .thumb .ch { font-size: 20px; }
+  .list .foot { display: none; }
+}
+
+/* 圖示檢視 */
+.grid.icons { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px 10px; }
+.icons .card { align-items: center; text-align: center; padding: 10px; }
+.icons .card::before, .icons .no, .icons .desc, .icons .tags, .icons .foot { display: none; }
+.icons .thumb { width: 100%; aspect-ratio: 1; border-radius: 12px; }
+.icons .thumb .ch { font-size: 40px; }
+.icons .main { align-items: center; flex: none; width: 100%; }
+.icons .card h2 { margin: 8px 0 0; font-size: 14px; justify-content: center; }
+
+/* 詳細資訊視窗 */
+dialog#detail { width: min(520px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1.5px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink); overflow: auto; }
+dialog#detail::backdrop { background: rgba(10, 14, 22, .55); }
+body:has(dialog[open]) { overflow: hidden; }
+.d-close { position: absolute; top: 10px; right: 10px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .55); color: #fff; font-size: 16px; cursor: pointer; }
+.d-close:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.d-thumb { border-radius: 0; aspect-ratio: 16 / 10; }
+.d-thumb .ch { font-size: 84px; }
+.d-body { padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.d-meta { display: flex; align-items: center; gap: 14px; font-size: 13.5px; color: var(--muted); }
+.d-meta .st { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+.d-body h3 { margin: 0; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
+.d-desc { margin: 0; font-size: 15.5px; white-space: pre-line; overflow-wrap: anywhere; }
+.d-body .tags { margin: 0; }
+.d-body .acts { justify-content: flex-end; margin-top: 4px; }
+
+
+.setpanel { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 14px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; font-size: 14px; }
+.setpanel[hidden] { display: none; }
+.setpanel label { flex: none; }
+.setpanel input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.setpanel output { flex: none; min-width: 3.5em; text-align: right; font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.mini { font: inherit; font-size: 13px; padding: 3px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.mini[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.mini:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.handle { display: none; position: absolute; top: 3px; right: 5px; z-index: 3; width: 36px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: grab; touch-action: none; }
+.handle:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.sorting .handle { display: block; }
+.sorting .title-btn { pointer-events: none; }
+.sorting .title-btn::after { display: none; }
+.sorting .card { border-style: dashed; }
+.card.dragging { border-style: solid; border-color: var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, .28); opacity: .92; transition: none; z-index: 20; will-change: transform; }
+.drop-line { position: absolute; z-index: 50; display: none; background: var(--accent); border-radius: 3px; pointer-events: none; }
+.list .handle { top: 50%; transform: translateY(-50%); right: 6px; height: 36px; }
+.sorting.list .foot { display: none; }
+.sorting.list .card { padding-right: 46px; }
+.icons .handle { top: 6px; right: 6px; width: 28px; height: 28px; font-size: 16px; background: rgba(0, 0, 0, .55); color: #fff; }
+
+.d-commit { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 3px; }
+.cm-label { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; color: var(--muted); }
+.cm-title { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.cm-text { font-size: 13.5px; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cm-meta { font-size: 12.5px; color: var(--muted); }
+.cm-meta a { color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+  .card:hover { transform: none; }
+}
 </style>
 </head>
 <body>
-
-
-<div class="toolbar">
-  <h1>Tier List 排序器</h1>
-  <div class="actions">
-    <button id="btnImport" class="btn primary" type="button">匯入圖片</button>
-    <button id="btnText" class="btn" type="button">新增文字</button>
-    <button id="btnAdd" class="btn" type="button">新增一列</button>
-    <button id="btnExport" class="btn" type="button">匯出圖片</button>
-    <button id="btnOpts" class="btn" type="button">選項</button>
-  </div>
-  <input id="file" type="file" accept="image/*" multiple hidden>
-</div>
-
-<input id="listTitle" class="list-title" type="text" maxlength="60" placeholder="輸入標題（會一起匯出）" aria-label="Tier list 標題" autocomplete="off">
-
-<div class="layout">
-  <section id="tiers" class="tiers" aria-label="分類"></section>
-  <aside class="pool-wrap" aria-label="未分類圖片">
-    <div class="pool-head">
-      <h2>未分類<span id="poolCount" class="count">0</span></h2>
-      <div id="trash" class="zone trash" role="img" aria-label="拖到這裡刪除"></div>
+<div class="wrap">
+  <header>
+    <div class="topline">
+      <p class="eyebrow" id="eyebrow">TOOL CABINET</p>
+      <a class="sheet-link" id="sheetLink" href="#" target="_blank" rel="noopener noreferrer" hidden>新增工具 ↗</a>
     </div>
-    <div id="sampleBar" class="note" hidden>這些是範例圖，先拿來試拖曳。<button id="clearSamples" class="link" type="button">清除範例</button></div>
-    <div id="poolHint" class="note" hidden>還沒有項目。按「匯入圖片」（手機和平板可一次多選）或「新增文字」。<button id="hintImport" class="link" type="button">匯入圖片</button></div>
-    <div id="pool" class="zone pool-zone"></div>
-  </aside>
+    <h1 id="siteTitle">工具櫃</h1>
+    <p class="lede" id="lede">我們自己做的小工具都掛在這裡。點開就能用，找不到就用搜尋或標籤篩選。</p>
+  </header>
+
+  <section class="controls" aria-label="搜尋與篩選">
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <input id="q" type="search" placeholder="搜尋名稱、說明、標籤或作者" autocomplete="off" aria-label="搜尋工具">
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="依標籤篩選"></div>
+  </section>
+
+  <div class="bar">
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="seg" id="views" role="group" aria-label="檢視方式">
+      <button type="button" data-v="cards" aria-pressed="true">卡片</button>
+      <button type="button" data-v="list" aria-pressed="false">清單</button>
+      <button type="button" data-v="icons" aria-pressed="false">圖示</button>
+    </div>
+  </div>
+  <div class="subbar">
+    <p class="legend" aria-label="狀態說明">
+      <span><i class="dot ok"></i>可用</span>
+      <span><i class="dot warn"></i>測試維修中</span>
+    </p>
+    <div class="sortctl">
+      <button type="button" class="mini" id="sortReset" hidden>重設排序</button>
+      <button type="button" class="mini" id="setBtn" aria-expanded="false" aria-controls="setPanel">版面</button>
+      <button type="button" class="mini" id="sortBtn" aria-pressed="false">排序</button>
+    </div>
+  </div>
+  <div class="setpanel" id="setPanel" hidden>
+    <label for="cols">每行項目數</label>
+    <input type="range" id="cols" min="0" max="8" step="1" value="0">
+    <output id="colsOut" for="cols">自動</output>
+  </div>
+  <ul class="grid" id="grid"></ul>
+  <div class="empty" id="empty" hidden>
+    <div>沒有符合的工具。</div>
+    <button class="btn" id="reset" type="button">清除搜尋與篩選</button>
+  </div>
+
+  <footer>
+    <div>資料來源：<span class="src" id="src"></span></div>
+    <div style="margin-top:6px">要換成自己的資料，把程式開頭的 <code>sheetCsvUrl</code> 填成試算表發布後的 CSV 網址即可。</div>
+  </footer>
 </div>
 
-<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="detail" aria-label="工具詳細資訊"></dialog>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
-(function () {
-  'use strict';
+/* ========= 設定 =========
+   sheetCsvUrl：Google 試算表「發布到網路」後得到的 CSV 網址。
+   留空時，使用下面的範例資料。
+   試算表第一列欄位名稱：名稱、說明、連結、專案頁面、圖片、標籤、作者、狀態
+   標籤用頓號或逗號分隔，例如：音樂、離線
+   「倉庫」為選填，填 owner/repo；沒填時，會從專案頁面或工具網址（GitHub 網址）自動判斷，用來顯示最近一筆 commit
+   狀態填「可用」顯示綠點、「測試維修中」顯示黃點，其他文字顯示灰點 */
+const CONFIG = {
+  title: "工具櫃",
+  eyebrow: "TOOL CABINET",
+  lede: "我們自己做的小工具都掛在這裡。點開就能用，找不到就用搜尋或標籤篩選。",
+  sheetEditUrl: "https://docs.google.com/spreadsheets/d/1hqAKakncX-bEBuhIDQdRtdwlMwjfrRA-MLQJGRWVjqo/edit?usp=sharing",
+  sheetCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQEN8-PkY2nvgPUXvbedwRo6tBs7q4p7zBKgxRNBFec_6XAWU6pFMkc3fPF4ZVn9KYnzqhgTHCPazlJ/pub?gid=0&single=true&output=csv"
+};
 
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
-  function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
-  function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
-  function nextTick() { return new Promise(function (r) { setTimeout(r, 0); }); }
+const SAMPLE = [
+  { name: "立繪差分命名器", desc: "批量替立繪差分改名：名稱加編號、拖曳排序、複製差分。", url: "https://example.com/sprite-renamer", project: "https://example.com/sprite-renamer-info", image: "", tags: ["圖片", "TRPG"], author: "你", status: "可用" },
+  { name: "Tier List 排序器", desc: "上傳多張圖片，用拖曳排成 Tier List，手機和平板都能操作。", url: "https://example.com/tier-list", project: "https://example.com/tier-list-info", image: "", tags: ["圖片", "排行"], author: "你", status: "可用" },
+  { name: "BGM 分類標籤工具", desc: "選一個資料夾，替裡面的音樂檔案分類並加上標籤。單一 HTML，可離線使用。", url: "https://example.com/bgm-tagger", image: "", tags: ["音樂", "離線"], author: "你", status: "測試維修中" },
+  { name: "TRPG 角色整理站", desc: "收藏角色立繪、角色卡、繪圖與故事，用來整理三十多位角色。", url: "", image: "", tags: ["TRPG", "圖片"], author: "你", status: "規劃中" },
+  { name: "隨機決定器", desc: "輸入選項，一鍵抽籤，適合揪團時決定吃什麼。", url: "https://example.com/picker", image: "", tags: ["小工具"], author: "朋友 A", status: "可用" },
+  { name: "骰子紀錄表", desc: "擲骰並自動記錄結果，跑團時不用另外抄寫。", url: "https://example.com/dice-log", image: "", tags: ["TRPG", "小工具"], author: "朋友 B", status: "測試維修中" }
+];
 
-  var FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
-  var TIER_COLORS = ['#ff8a80', '#ffb870', '#ffe26e', '#b6e36a', '#7ec8f2', '#a9a4f5', '#e6a5e0', '#9be0c4', '#d0d3da', '#ffffff'];
-  var PENCIL = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+/* ========= 讀資料 ========= */
+const FIELD = {
+  name: ["name", "名稱"], desc: ["desc", "說明"], url: ["url", "連結"], project: ["project", "專案頁面", "專案"], repo: ["repo", "倉庫"],
+  image: ["image", "圖片"], tags: ["tags", "標籤"], author: ["author", "作者"], status: ["status", "狀態"]
+};
 
-  function defaultTiers() {
-    return [['S', '#ff8a80'], ['A', '#ffb870'], ['B', '#ffe26e'], ['C', '#b6e36a'], ['D', '#7ec8f2']].map(function (p) {
-      return { id: uid(), name: p[0], color: p[1], items: [] };
-    });
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += ch;
   }
-  function defaultState() {
-    return { v: 1, tiers: defaultTiers(), pool: [], cell: 112, fit: 'cover', drag: 'instant', maxEdge: 480, samples: [], texts: {}, title: '' };
-  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
 
-  var state = null;
-  var blobs = new Map();   // id -> Blob (compressed JPEG)
-  var urls = new Map();    // id -> object URL
-  var db = null;
-  var sortables = [];
-  var sheetClose = null;
+function rowsToTools(rows) {
+  if (rows.length < 2) return [];
+  const head = rows[0].map(h => h.trim().toLowerCase());
+  const col = {};
+  for (const k in FIELD) col[k] = head.findIndex(h => FIELD[k].includes(h));
+  const get = (r, k) => (col[k] >= 0 ? (r[col[k]] || "").trim() : "");
+  return rows.slice(1)
+    .map(r => ({
+      name: get(r, "name"), desc: get(r, "desc"), url: get(r, "url"), project: get(r, "project"), repo: get(r, "repo"), image: get(r, "image"),
+      tags: get(r, "tags").split(/[、,，]/).map(s => s.trim()).filter(Boolean),
+      author: get(r, "author"), status: get(r, "status")
+    }))
+    .filter(t => t.name);
+}
 
-  /* ---------- IndexedDB ---------- */
-  function openDB() {
-    return new Promise(function (resolve) {
-      try {
-        var r = indexedDB.open('tier-list-v1', 1);
-        r.onupgradeneeded = function () {
-          var d = r.result;
-          d.createObjectStore('images');
-          d.createObjectStore('kv');
-        };
-        r.onsuccess = function () { resolve(r.result); };
-        r.onerror = function () { resolve(null); };
-        r.onblocked = function () { resolve(null); };
-      } catch (e) { resolve(null); }
-    });
+async function loadTools() {
+  if (!CONFIG.sheetCsvUrl) return { tools: SAMPLE, source: "範例資料（尚未連接試算表）" };
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch(CONFIG.sheetCsvUrl, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const tools = rowsToTools(parseCSV(await res.text()));
+    if (!tools.length) throw new Error("empty");
+    return { tools, source: "Google 試算表" };
+  } catch (e) {
+    return { tools: SAMPLE, source: "範例資料（讀取試算表失敗，請檢查網址與發布設定）" };
   }
-  function idb(store, mode, fn) {
-    return new Promise(function (resolve, reject) {
-      if (!db) { reject(new Error('no db')); return; }
-      try {
-        var tx = db.transaction(store, mode);
-        var req = fn(tx.objectStore(store));
-        tx.oncomplete = function () { resolve(req ? req.result : undefined); };
-        tx.onerror = function () { reject(tx.error); };
-        tx.onabort = function () { reject(tx.error || new Error('aborted')); };
-      } catch (e) { reject(e); }
-    });
-  }
-  async function loadImages() {
-    var keys = await idb('images', 'readonly', function (s) { return s.getAllKeys(); });
-    var vals = await idb('images', 'readonly', function (s) { return s.getAll(); });
-    keys.forEach(function (k, i) {
-      var v = vals[i];
-      if (v && v.blob) { blobs.set(k, v.blob); urls.set(k, URL.createObjectURL(v.blob)); }
-    });
-  }
-  var saveTimer = null;
-  function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 200); }
-  async function saveNow() {
-    if (!db) return;
-    try { await idb('kv', 'readwrite', function (s) { return s.put(state, 'state'); }); } catch (e) { /* ignore */ }
-  }
+}
 
-  /* ---------- toast / sheets ---------- */
-  var toastTimer = null;
-  function toast(msg, ms) {
-    var t = $('#toast');
-    t.textContent = msg; t.hidden = false;
-    clearTimeout(toastTimer);
-    if (ms !== 0) toastTimer = setTimeout(function () { t.hidden = true; }, ms || 2600);
-  }
-  function openSheet(node, onClose) {
-    closeSheet();
-    var scrim = el('div', 'scrim'); scrim.id = 'scrim';
-    var sh = el('div', 'sheet');
-    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
-    sh.append(node); scrim.append(sh);
-    scrim.addEventListener('pointerdown', function (e) { if (e.target === scrim) closeSheet(); });
-    document.body.append(scrim);
-    sheetClose = onClose || null;
-    return sh;
-  }
-  function closeSheet() {
-    var s = $('#scrim'); if (s) s.remove();
-    if (sheetClose) { var f = sheetClose; sheetClose = null; f(); }
-  }
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+/* ========= 畫面 ========= */
+const $ = id => document.getElementById(id);
+const state = { tools: [], q: "", tag: "", order: loadOrder(), cols: loadCols(), sorting: false };
 
-  function confirmBtn(btn, armedLabel, action) {
-    var orig = btn.textContent, armed = false, timer = null;
-    btn.addEventListener('click', function () {
-      if (!armed) {
-        armed = true; btn.textContent = armedLabel;
-        timer = setTimeout(function () { armed = false; btn.textContent = orig; }, 3500);
-      } else {
-        clearTimeout(timer); armed = false; btn.textContent = orig; action();
-      }
-    });
-  }
+/* GitHub 檔案頁面連結、雲端硬碟分享連結 → 可直接顯示的圖片網址；其他網址或路徑原樣使用 */
+function imageUrl(u) {
+  const g = u.match(/^https:\/\/github\.com\/([^\/]+)\/([^\/]+)\/blob\/(.+)$/);
+  if (g) return "https://raw.githubusercontent.com/" + g[1] + "/" + g[2] + "/" + g[3].split("?")[0];
+  const m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([\w-]+)/);
+  return m ? "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1000" : u;
+}
+function hue(s) { let h = 0; for (const c of s) h = (h * 37 + c.codePointAt(0)) % 360; return h; }
+function statusKind(s) { return s === "可用" ? "ok" : /測試|維修/.test(s) ? "warn" : "plan"; }
+function dot(kind, label) {
+  const d = el("i", "dot " + kind);
+  if (label) { d.setAttribute("role", "img"); d.setAttribute("aria-label", label); d.title = label; }
+  return d;
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 
-  /* ---------- helpers ---------- */
-  function inkFor(hex) {
-    var n = parseInt(hex.slice(1), 16);
-    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-    return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#14161b' : '#ffffff';
+function renderChips() {
+  const counts = new Map();
+  state.tools.forEach(t => t.tags.forEach(g => counts.set(g, (counts.get(g) || 0) + 1)));
+  const box = $("chips"); box.textContent = "";
+  const make = (label, value, n) => {
+    const b = el("button", "chip", label); b.type = "button";
+    b.setAttribute("aria-pressed", String(state.tag === value));
+    b.append(el("span", "n", String(n)));
+    b.addEventListener("click", () => { state.tag = value; renderChips(); renderCards(); });
+    box.append(b);
+  };
+  make("全部", "", state.tools.length);
+  [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant")).forEach(([g, n]) => make(g, g, n));
+}
+
+function makeThumb(t, cls) {
+  const thumb = el("div", "thumb" + (cls ? " " + cls : "")); thumb.style.setProperty("--h", hue(t.name));
+  thumb.append(el("span", "ch", [...t.name][0]));
+  if (t.image) {
+    const img = document.createElement("img");
+    img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.src = imageUrl(t.image);
+    img.addEventListener("error", () => img.remove());
+    thumb.append(img);
   }
-  function applyPrefs() {
-    var r = document.documentElement.style;
-    r.setProperty('--cell', state.cell + 'px');
-    r.setProperty('--fit', state.fit);
-    document.body.classList.toggle('instant', state.drag !== 'hold');
+  return thumb;
+}
+
+function makeActs(t) {
+  const acts = el("div", "acts");
+  if (t.project) {
+    const p = el("a", "open sub", "專案頁面"); p.href = t.project; p.target = "_blank"; p.rel = "noopener noreferrer";
+    p.setAttribute("aria-label", t.name + " 的專案頁面");
+    acts.append(p);
   }
-  function sanitize(s) {
-    var texts = {};
-    var st = s.texts && typeof s.texts === 'object' ? s.texts : {};
-    Object.keys(st).forEach(function (id) {
-      var x = st[id];
-      if (x && typeof x.t === 'string' && x.t.trim()) {
-        texts[id] = { t: x.t.slice(0, 120), c: /^#[0-9a-f]{6}$/i.test(x.c) ? x.c : '#ffffff' };
-      }
-    });
-    function ok(id) { return blobs.has(id) || !!texts[id]; }
-    var out = {
-      v: 1, tiers: [], pool: [], texts: texts,
-      title: typeof s.title === 'string' ? s.title.slice(0, 60) : '',
-      cell: clamp(+s.cell || 112, 72, 180),
-      fit: s.fit === 'contain' ? 'contain' : 'cover',
-      drag: s.drag === 'hold' ? 'hold' : 'instant',
-      maxEdge: [320, 480, 720].indexOf(s.maxEdge) >= 0 ? s.maxEdge : 480,
-      samples: []
-    };
-    (s.tiers || []).forEach(function (t) {
-      out.tiers.push({
-        id: String(t.id || uid()).replace(/[^a-z0-9]/gi, ''),
-        name: String(t.name || '').slice(0, 24),
-        color: /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#d0d3da',
-        items: (t.items || []).filter(ok)
-      });
-    });
-    if (!out.tiers.length) out.tiers = defaultTiers();
-    var placed = new Set();
-    out.tiers.forEach(function (t) { t.items.forEach(function (id) { placed.add(id); }); });
-    out.pool = (s.pool || []).filter(function (id) { return ok(id) && !placed.has(id); });
-    var inPool = new Set(out.pool);
-    blobs.forEach(function (_, id) { if (!placed.has(id) && !inPool.has(id)) out.pool.push(id); });
-    Object.keys(texts).forEach(function (id) { if (!placed.has(id) && !inPool.has(id)) out.pool.push(id); });
-    out.samples = (s.samples || []).filter(ok);
+  if (t.url) {
+    const o = el("a", "open", "開啟 ↗"); o.href = t.url; o.target = "_blank"; o.rel = "noopener noreferrer";
+    o.setAttribute("aria-label", "開啟 " + t.name);
+    acts.append(o);
+  } else acts.append(el("span", "open off", "尚未開放"));
+  return acts;
+}
+
+function repoOf(t) {
+  let m = (t.repo || "").match(/^([\w.-]+)\/([\w.-]+)$/);
+  if (m) return { owner: m[1], name: m[2] };
+  m = (t.project || "").match(/^https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)/i)
+    || (t.url || "").match(/^https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)/i);
+  if (m) return { owner: m[1], name: m[2].replace(/\.git$/, "") };
+  m = (t.project || "").match(/^https?:\/\/([\w-]+)\.github\.io\/([\w.-]+)/i)
+    || (t.url || "").match(/^https?:\/\/([\w-]+)\.github\.io\/([\w.-]+)/i);
+  return m ? { owner: m[1], name: m[2] } : null;
+}
+
+const commitCache = new Map();
+let detailSeq = 0;
+async function loadCommit(r) {
+  const key = r.owner + "/" + r.name;
+  if (commitCache.has(key)) return commitCache.get(key);
+  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch("https://api.github.com/repos/" + key + "/commits?per_page=1", { signal: ctrl.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const c = (await res.json())[0];
+    if (!c) throw new Error("no commits");
+    const out = { msg: c.commit.message || "", date: c.commit.author && c.commit.author.date, url: c.html_url };
+    commitCache.set(key, out);
     return out;
+  } finally { clearTimeout(timer); }
+}
+
+function fillCommit(box, c) {
+  box.textContent = "";
+  const lines = c.msg.split("\n"), rest = lines.slice(1).join("\n").trim();
+  box.append(el("div", "cm-label", "最近更新"), el("div", "cm-title", lines[0]));
+  if (rest) box.append(el("div", "cm-text", rest));
+  const meta = el("div", "cm-meta");
+  if (c.date) meta.append(new Date(c.date).toLocaleDateString("zh-TW", { year: "numeric", month: "2-digit", day: "2-digit" }));
+  if (c.url) {
+    const a = el("a", "", "在 GitHub 查看 ↗"); a.href = c.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    meta.append(c.date ? " · " : "", a);
+  }
+  box.append(meta);
+}
+
+function openDetail(t) {
+  const d = $("detail"); d.textContent = "";
+  const close = el("button", "d-close", "✕"); close.type = "button"; close.setAttribute("aria-label", "關閉");
+  close.addEventListener("click", () => d.close());
+  const body = el("div", "d-body");
+  const meta = el("div", "d-meta");
+  if (t.status) { const st = el("span", "st"); st.append(dot(statusKind(t.status)), t.status); meta.append(st); }
+  if (t.author) meta.append(el("span", "", "by " + t.author));
+  body.append(meta, el("h3", "", t.name));
+  if (t.desc) body.append(el("p", "d-desc", t.desc));
+  if (t.tags.length) {
+    const ul = el("ul", "tags");
+    t.tags.forEach(g => ul.append(el("li", "", g)));
+    body.append(ul);
+  }
+  const repo = repoOf(t);
+  let cm = null;
+  if (repo) {
+    cm = el("div", "d-commit");
+    cm.append(el("div", "cm-label", "最近更新"), el("div", "cm-text", "讀取中…"));
+    body.append(cm);
+  }
+  body.append(makeActs(t));
+  d.append(close, makeThumb(t, "d-thumb"), body);
+  const seq = ++detailSeq;
+  if (cm) loadCommit(repo).then(c => { if (seq === detailSeq) fillCommit(cm, c); }).catch(() => { if (seq === detailSeq) cm.remove(); });
+  if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  d.scrollTop = 0;
+}
+
+function card(t, i) {
+  const li = el("li", "card");
+  li.append(el("span", "no", "No." + String(i + 1).padStart(2, "0")));
+
+  const main = el("div", "main");
+  const h2 = el("h2");
+  if (t.status) h2.append(dot(statusKind(t.status), t.status));
+  const btn = el("button", "title-btn", t.name); btn.type = "button";
+  btn.setAttribute("aria-haspopup", "dialog");
+  btn.addEventListener("click", () => openDetail(t));
+  h2.append(btn);
+  main.append(h2, el("p", "desc", t.desc));
+  if (t.tags.length) {
+    const ul = el("ul", "tags");
+    t.tags.forEach(g => ul.append(el("li", "", g)));
+    main.append(ul);
   }
 
-  /* ---------- images ---------- */
-  async function addImage(blob, sample) {
-    var id = uid();
-    if (db) await idb('images', 'readwrite', function (s) { return s.put({ blob: blob }, id); });
-    blobs.set(id, blob);
-    urls.set(id, URL.createObjectURL(blob));
-    state.pool.push(id);
-    if (sample) state.samples.push(id);
-    return id;
-  }
-  function removeImage(id) {
-    var u = urls.get(id); if (u) URL.revokeObjectURL(u);
-    urls.delete(id); blobs.delete(id); delete state.texts[id];
-    state.samples = state.samples.filter(function (x) { return x !== id; });
-    if (db) idb('images', 'readwrite', function (s) { return s.delete(id); }).catch(function () {});
-  }
-  function loadImg(file) {
-    return new Promise(function (resolve, reject) {
-      var u = URL.createObjectURL(file), im = new Image();
-      im.onload = function () { URL.revokeObjectURL(u); resolve(im); };
-      im.onerror = function () { URL.revokeObjectURL(u); reject(new Error('decode')); };
-      im.src = u;
-    });
-  }
-  async function compress(file, maxEdge) {
-    var src;
-    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-    catch (e) { src = await loadImg(file); }
-    var w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
-    if (!w || !h) throw new Error('size');
-    var k = Math.min(1, maxEdge / Math.max(w, h));
-    var cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
-    var c = document.createElement('canvas'); c.width = cw; c.height = ch;
-    var g = c.getContext('2d');
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, cw, ch);
-    g.drawImage(src, 0, 0, cw, ch);
-    if (src.close) src.close();
-    var blob = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.82); });
-    c.width = 0; c.height = 0;
-    if (!blob) throw new Error('encode');
-    return blob;
-  }
-  async function importFiles(list) {
-    var files = Array.prototype.slice.call(list).filter(function (f) {
-      return /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|avif|heic|heif|bmp)$/i.test(f.name);
-    });
-    if (!files.length) { toast('沒有選到可用的圖片'); return; }
-    var ok = 0, bad = 0;
-    for (var i = 0; i < files.length; i++) {
-      toast('匯入中 ' + (i + 1) + ' / ' + files.length, 0);
-      await nextTick();
-      try {
-        var blob = await compress(files[i], state.maxEdge);
-        var id = await addImage(blob, false);
-        $('#pool').append(makeItem(id));
-        ok++;
-      } catch (e) { bad++; }
-      if (i % 5 === 4) updateMeta();
-    }
-    syncFromDOM();
-    saveNow();
-    toast(bad ? '已匯入 ' + ok + ' 張，' + bad + ' 張失敗（格式不支援或儲存空間不足）' : '已匯入 ' + ok + ' 張', 3500);
-  }
-  async function seedSamples() {
-    for (var i = 1; i <= 8; i++) {
-      try {
-        var c = document.createElement('canvas'); c.width = c.height = 240;
-        var g = c.getContext('2d');
-        g.fillStyle = 'hsl(' + ((i * 47 + 10) % 360) + ' 55% 58%)'; g.fillRect(0, 0, 240, 240);
-        g.fillStyle = 'rgba(255,255,255,.92)';
-        g.font = '700 120px Inter, ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(String(i), 120, 128);
-        var blob = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.85); });
-        if (blob) await addImage(blob, true);
-      } catch (e) { /* skip */ }
-    }
-  }
+  const foot = el("div", "foot");
+  foot.append(el("span", "author", t.author ? "by " + t.author : ""), makeActs(t));
 
-  /* ---------- rendering ---------- */
-  var lastDragEnd = 0;
-  function paintText(d, tx) {
-    d.style.background = tx.c; d.style.color = inkFor(tx.c); d.textContent = '';
-    var sp = el('span', 'tt'); sp.textContent = tx.t; d.append(sp);
-  }
-  function onTextClick() {
-    if (Date.now() - lastDragEnd < 400) return;
-    openTextSheet(this.dataset.id);
-  }
-  function makeItem(id) {
-    var d = el('div', 'item'); d.dataset.id = id;
-    var tx = state.texts[id];
-    if (tx) { d.classList.add('text'); paintText(d, tx); d.addEventListener('click', onTextClick); return d; }
-    var im = document.createElement('img');
-    im.src = urls.get(id) || ''; im.alt = ''; im.draggable = false; im.decoding = 'async';
-    d.append(im);
-    return d;
-  }
-  function makeSortable(list, isTrash) {
-    if (!window.Sortable) return;
-    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var opts = {
-      group: isTrash ? { name: 'tier', pull: false, put: true } : 'tier',
-      draggable: '.item',
-      animation: reduce ? 0 : 150,
-      forceFallback: true, fallbackOnBody: true, fallbackTolerance: 3,
-      delay: state.drag === 'hold' ? 150 : 0, delayOnTouchOnly: true, touchStartThreshold: 3,
-      swapThreshold: 0.65, emptyInsertThreshold: 24,
-      ghostClass: 'sortable-ghost', fallbackClass: 'sortable-fallback',
-      scrollSensitivity: 60, scrollSpeed: 12,
-      onStart: function () { document.body.classList.add('dragging'); },
-      onMove: function (e) { $('#trash').classList.toggle('hot', e.to === $('#trash')); },
-      onEnd: onDragEnd
-    };
-    if (isTrash) opts.sort = false;
-    sortables.push(Sortable.create(list, opts));
-  }
-  function onDragEnd(evt) {
-    lastDragEnd = Date.now();
-    document.body.classList.remove('dragging');
-    $('#trash').classList.remove('hot');
-    if (evt.to === $('#trash')) {
-      var id = evt.item.dataset.id;
-      evt.item.remove();
-      removeImage(id);
-    }
-    syncFromDOM();
-    saveSoon();
-  }
-  function syncFromDOM() {
-    state.tiers.forEach(function (t) {
-      var z = document.querySelector('.tier-zone[data-tier="' + t.id + '"]');
-      if (!z) return;
-      t.items = Array.prototype.map.call(z.querySelectorAll(':scope > .item'), function (n) { return n.dataset.id; });
-    });
-    state.pool = Array.prototype.map.call($('#pool').querySelectorAll(':scope > .item'), function (n) { return n.dataset.id; });
-    updateMeta();
-  }
-  function updateMeta() {
-    var total = state.pool.length;
-    state.tiers.forEach(function (t) { total += t.items.length; });
-    $('#poolCount').textContent = state.pool.length;
-    $('#poolHint').hidden = total > 0;
-    $('#sampleBar').hidden = state.samples.length === 0;
-  }
-  function render() {
-    sortables.forEach(function (s) { s.destroy(); });
-    sortables = [];
-    var tiersEl = $('#tiers'); tiersEl.textContent = '';
-    state.tiers.forEach(function (t) {
-      var row = el('div', 'tier'); row.dataset.tier = t.id;
-      var lab = el('button', 'tier-label'); lab.type = 'button';
-      lab.style.background = t.color; lab.style.color = inkFor(t.color);
-      lab.setAttribute('aria-label', '編輯分類 ' + t.name);
-      var nm = el('span', 'tier-name'); nm.textContent = t.name;
-      lab.append(nm); lab.insertAdjacentHTML('beforeend', PENCIL);
-      lab.addEventListener('click', function () { openTierSheet(t.id); });
-      var zone = el('div', 'zone tier-zone'); zone.dataset.tier = t.id;
-      t.items.forEach(function (id) { zone.append(makeItem(id)); });
-      row.append(lab, zone); tiersEl.append(row);
-      makeSortable(zone, false);
-    });
-    var pool = $('#pool'); pool.textContent = '';
-    state.pool.forEach(function (id) { pool.append(makeItem(id)); });
-    makeSortable(pool, false);
-    makeSortable($('#trash'), true);
-    updateMeta();
-  }
+  li.dataset.name = t.name;
+  li.append(makeThumb(t), main, foot);
+  const h = el("button", "handle", "≡"); h.type = "button";
+  h.setAttribute("aria-label", "調整「" + t.name + "」的順序，可拖曳或用方向鍵");
+  h.addEventListener("pointerdown", e => startDrag(e, li));
+  h.addEventListener("keydown", e => moveByKey(e, li));
+  li.append(h);
+  return li;
+}
 
-  /* ---------- tier sheet ---------- */
-  function openTierSheet(tid) {
-    var t = state.tiers.filter(function (x) { return x.id === tid; })[0];
-    if (!t) return;
-    var box = el('div');
-    box.innerHTML =
-      '<h2>編輯分類</h2>' +
-      '<div class="field"><span>名稱</span><input id="tName" type="text" maxlength="24" autocomplete="off"></div>' +
-      '<div class="field"><span>顏色</span><div class="swatches" id="tSw"></div></div>' +
-      '<div class="row"><button id="tUp" class="btn" type="button">上移</button><button id="tDown" class="btn" type="button">下移</button><button id="tAbove" class="btn" type="button">在上方新增</button></div>' +
-      '<div class="row end"><button id="tDel" class="btn danger" type="button">刪除此列</button><button id="tDone" class="btn primary" type="button">完成</button></div>';
-    var sh = openSheet(box);
-    var nameIn = $('#tName', sh); nameIn.value = t.name;
-    nameIn.addEventListener('input', function () {
-      t.name = nameIn.value.slice(0, 24);
-      var n = document.querySelector('.tier[data-tier="' + t.id + '"] .tier-name');
-      if (n) n.textContent = t.name;
-      saveSoon();
-    });
-    var sw = $('#tSw', sh);
-    function paintSw() {
-      Array.prototype.forEach.call(sw.querySelectorAll('.sw'), function (b) {
-        b.setAttribute('aria-pressed', String(b.dataset.c === t.color));
-      });
-    }
-    function setColor(c) {
-      t.color = c;
-      var lab = document.querySelector('.tier[data-tier="' + t.id + '"] .tier-label');
-      if (lab) { lab.style.background = c; lab.style.color = inkFor(c); }
-      paintSw(); saveSoon();
-    }
-    TIER_COLORS.forEach(function (c) {
-      var b = el('button', 'sw'); b.type = 'button'; b.dataset.c = c; b.style.background = c;
-      b.setAttribute('aria-label', '顏色 ' + c);
-      b.addEventListener('click', function () { setColor(c); });
-      sw.append(b);
-    });
-    var custom = document.createElement('input'); custom.type = 'color'; custom.value = t.color;
-    custom.setAttribute('aria-label', '自訂顏色');
-    custom.addEventListener('input', function () { setColor(custom.value.toLowerCase()); });
-    sw.append(custom); paintSw();
+function renderCards() {
+  const q = state.q.trim().toLowerCase();
+  const all = orderedTools();
+  const list = all.filter(t =>
+    (!state.tag || t.tags.includes(state.tag)) &&
+    (!q || [t.name, t.desc, t.author, ...t.tags].join(" ").toLowerCase().includes(q)));
+  const grid = $("grid"); grid.textContent = "";
+  list.forEach(t => grid.append(card(t, all.indexOf(t))));
+  $("empty").hidden = list.length > 0;
+  $("count").textContent = state.sorting
+    ? "拖曳卡片上的 ≡ 調整順序"
+    : (state.q || state.tag)
+      ? "符合 " + list.length + " 件，共 " + state.tools.length + " 件"
+      : "共 " + state.tools.length + " 件工具";
+  $("sortReset").hidden = !(state.sorting && state.order.length);
+}
 
-    function move(delta) {
-      var i = state.tiers.indexOf(t), j = i + delta;
-      if (j < 0 || j >= state.tiers.length) return;
-      state.tiers.splice(i, 1); state.tiers.splice(j, 0, t);
-      render(); saveSoon();
-    }
-    $('#tUp', sh).addEventListener('click', function () { move(-1); });
-    $('#tDown', sh).addEventListener('click', function () { move(1); });
-    $('#tAbove', sh).addEventListener('click', function () {
-      var nt = { id: uid(), name: '新分類', color: TIER_COLORS[state.tiers.length % TIER_COLORS.length], items: [] };
-      state.tiers.splice(state.tiers.indexOf(t), 0, nt);
-      render(); saveSoon(); openTierSheet(nt.id);
-    });
-    var del = $('#tDel', sh);
-    if (state.tiers.length <= 1) del.disabled = true;
-    else confirmBtn(del, '再按一次確認（圖片會回到未分類）', function () {
-      state.pool = state.pool.concat(t.items);
-      state.tiers.splice(state.tiers.indexOf(t), 1);
-      render(); saveSoon(); closeSheet();
-    });
-    $('#tDone', sh).addEventListener('click', closeSheet);
-    nameIn.focus(); nameIn.select();
-  }
+function reset() { state.q = ""; state.tag = ""; $("q").value = ""; renderChips(); renderCards(); }
 
-  /* ---------- text items ---------- */
-  function makeSwatches(container, current, onPick) {
-    var cur = current;
-    function paint() {
-      Array.prototype.forEach.call(container.querySelectorAll('.sw'), function (b) {
-        b.setAttribute('aria-pressed', String(b.dataset.c === cur));
-      });
-    }
-    TIER_COLORS.forEach(function (c) {
-      var b = el('button', 'sw'); b.type = 'button'; b.dataset.c = c; b.style.background = c;
-      b.setAttribute('aria-label', '顏色 ' + c);
-      b.addEventListener('click', function () { cur = c; paint(); onPick(c); });
-      container.append(b);
-    });
-    var custom = document.createElement('input'); custom.type = 'color'; custom.value = current;
-    custom.setAttribute('aria-label', '自訂顏色');
-    custom.addEventListener('input', function () { cur = custom.value.toLowerCase(); paint(); onPick(cur); });
-    container.append(custom); paint();
-  }
-  function openAddText() {
-    var box = el('div');
-    box.innerHTML =
-      '<h2>新增文字</h2>' +
-      '<div class="field"><span>內容（一行一個，可一次貼上多行）</span><textarea id="aTxt" rows="5" maxlength="4000" placeholder="例如：&#10;角色 A&#10;角色 B"></textarea></div>' +
-      '<div class="field"><span>底色</span><div class="swatches" id="aSw"></div></div>' +
-      '<div class="row end"><button id="aCancel" class="btn" type="button">取消</button><button id="aAdd" class="btn primary" type="button">加入</button></div>';
-    var sh = openSheet(box);
-    var col = '#ffffff';
-    makeSwatches($('#aSw', sh), col, function (c) { col = c; });
-    var ta = $('#aTxt', sh);
-    $('#aCancel', sh).addEventListener('click', closeSheet);
-    $('#aAdd', sh).addEventListener('click', function () {
-      var lines = ta.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 200);
-      if (!lines.length) { toast('請先輸入內容'); return; }
-      lines.forEach(function (line) {
-        var id = uid();
-        state.texts[id] = { t: line.slice(0, 120), c: col };
-        state.pool.push(id);
-        $('#pool').append(makeItem(id));
-      });
-      syncFromDOM(); saveSoon(); closeSheet();
-      toast('已新增 ' + lines.length + ' 個文字項目');
-    });
-    ta.focus();
-  }
-  function openTextSheet(id) {
-    var tx = state.texts[id];
-    if (!tx) return;
-    var box = el('div');
-    box.innerHTML =
-      '<h2>編輯文字</h2>' +
-      '<div class="field"><span>內容</span><textarea id="xTxt" rows="3" maxlength="120"></textarea></div>' +
-      '<div class="field"><span>底色</span><div class="swatches" id="xSw"></div></div>' +
-      '<div class="row end"><button id="xDel" class="btn danger" type="button">刪除</button><button id="xDone" class="btn primary" type="button">完成</button></div>';
-    function node() { return document.querySelector('.item[data-id="' + id + '"]'); }
-    var sh = openSheet(box, function () {
-      if (state.texts[id] && !tx.t.trim()) {
-        var n = node(); if (n) n.remove();
-        removeImage(id); syncFromDOM(); saveSoon();
-      }
-    });
-    var ta = $('#xTxt', sh); ta.value = tx.t;
-    ta.addEventListener('input', function () {
-      tx.t = ta.value.slice(0, 120);
-      var n = node(); if (n) paintText(n, tx);
-      saveSoon();
-    });
-    makeSwatches($('#xSw', sh), tx.c, function (c) {
-      tx.c = c;
-      var n = node(); if (n) paintText(n, tx);
-      saveSoon();
-    });
-    confirmBtn($('#xDel', sh), '再按一次確認刪除', function () {
-      var n = node(); if (n) n.remove();
-      removeImage(id); syncFromDOM(); saveSoon(); closeSheet();
-    });
-    $('#xDone', sh).addEventListener('click', closeSheet);
-    ta.focus();
-  }
+$("q").addEventListener("input", e => { state.q = e.target.value; renderCards(); });
+$("reset").addEventListener("click", reset);
 
-  /* ---------- options sheet ---------- */
-  function openOptions() {
-    var box = el('div');
-    box.innerHTML =
-      '<h2>選項</h2>' +
-      '<div class="field"><span>縮圖大小 <b id="oSizeV"></b></span><input id="oSize" type="range" min="72" max="180" step="4"></div>' +
-      '<div class="field"><span>拖曳方式（立即拖曳時，請用左側色塊欄或空白處捲動頁面）</span><div class="seg" id="oDrag"><button type="button" data-v="instant">立即拖曳</button><button type="button" data-v="hold">長按拖曳</button></div></div>' +
-      '<div class="field"><span>圖片顯示方式</span><div class="seg" id="oFit"><button type="button" data-v="cover">裁成正方形</button><button type="button" data-v="contain">完整顯示</button></div></div>' +
-      '<div class="field"><span>匯入時縮小到（長邊像素，只影響之後匯入的圖片）</span><div class="seg" id="oEdge"><button type="button" data-v="320">320</button><button type="button" data-v="480">480</button><button type="button" data-v="720">720</button></div></div>' +
-      '<div class="row"><button id="oBack" class="btn" type="button">全部放回未分類</button><button id="oReset" class="btn danger" type="button">全部重設</button></div>' +
-      '<div class="row end"><span></span><button id="oDone" class="btn primary" type="button">完成</button></div>';
-    var sh = openSheet(box);
-    var size = $('#oSize', sh), sizeV = $('#oSizeV', sh);
-    size.value = state.cell; sizeV.textContent = state.cell + 'px';
-    size.addEventListener('input', function () {
-      state.cell = +size.value; sizeV.textContent = state.cell + 'px'; applyPrefs(); saveSoon();
-    });
-    function seg(id, get, set) {
-      var c = $(id, sh);
-      function paint() {
-        Array.prototype.forEach.call(c.querySelectorAll('button'), function (b) {
-          b.setAttribute('aria-pressed', String(b.dataset.v === String(get())));
-        });
-      }
-      Array.prototype.forEach.call(c.querySelectorAll('button'), function (b) {
-        b.addEventListener('click', function () { set(b.dataset.v); paint(); saveSoon(); });
-      });
-      paint();
-    }
-    seg('#oDrag', function () { return state.drag; }, function (v) {
-      state.drag = v === 'hold' ? 'hold' : 'instant';
-      applyPrefs();
-      sortables.forEach(function (s) { s.option('delay', state.drag === 'hold' ? 150 : 0); });
-    });
-    seg('#oFit', function () { return state.fit; }, function (v) { state.fit = v === 'contain' ? 'contain' : 'cover'; applyPrefs(); });
-    seg('#oEdge', function () { return state.maxEdge; }, function (v) { state.maxEdge = +v; });
-    confirmBtn($('#oBack', sh), '再按一次確認', function () {
-      state.tiers.forEach(function (t) { state.pool = state.pool.concat(t.items); t.items = []; });
-      render(); saveSoon(); closeSheet(); toast('已全部放回未分類');
-    });
-    confirmBtn($('#oReset', sh), '再按一次確認（圖片會全部刪除）', async function () {
-      closeSheet();
-      urls.forEach(function (u) { URL.revokeObjectURL(u); });
-      urls.clear(); blobs.clear();
-      if (db) { try { await idb('images', 'readwrite', function (s) { return s.clear(); }); } catch (e) { /* ignore */ } }
-      state.tiers = defaultTiers(); state.pool = []; state.samples = []; state.texts = {}; state.title = '';
-      $('#listTitle').value = '';
-      render(); saveSoon(); toast('已重設');
-    });
-    $('#oDone', sh).addEventListener('click', closeSheet);
-  }
+function getView() {
+  try { const v = localStorage.getItem("toolHubView"); if (["cards", "list", "icons"].includes(v)) return v; } catch (e) {}
+  return "cards";
+}
+function setView(v) {
+  state.view = v;
+  applyGridClass();
+  syncCols();
+  document.querySelectorAll("#views button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  try { localStorage.setItem("toolHubView", v); } catch (e) {}
+}
+$("detail").addEventListener("click", e => { if (e.target === $("detail")) $("detail").close(); });
+document.querySelectorAll("#views button").forEach(b => b.addEventListener("click", () => setView(b.dataset.v)));
+/* ========= 自訂排序（只存在這個瀏覽器） ========= */
+function loadOrder() {
+  try { const v = JSON.parse(localStorage.getItem("toolHubOrder")); if (Array.isArray(v) && v.every(x => typeof x === "string")) return v; } catch (e) {}
+  return [];
+}
+function saveOrder() {
+  try { if (state.order.length) localStorage.setItem("toolHubOrder", JSON.stringify(state.order)); else localStorage.removeItem("toolHubOrder"); } catch (e) {}
+}
+function orderedTools() {
+  const rank = new Map(state.order.map((n, i) => [n, i]));
+  const pos = new Map(state.tools.map((t, i) => [t, i]));
+  const key = t => (rank.has(t.name) ? rank.get(t.name) : 1e6 + pos.get(t));
+  return [...state.tools].sort((a, b) => key(a) - key(b));
+}
+function applyGridClass() {
+  const v = state.view || "cards", n = Math.min(state.cols[v] || 0, MAXCOLS[v]);
+  const g = $("grid");
+  g.className = "grid" + (v !== "cards" ? " " + v : "") + (state.sorting ? " sorting" : "");
+  g.style.gridTemplateColumns = n ? "repeat(" + n + ", minmax(0, 1fr))" : "";
+}
 
-  /* ---------- export ---------- */
-  function wrapTokens(g, toks, maxW) {
-    var lines = [], cur = '';
-    toks.forEach(function (tk) {
-      if (/^\s+$/.test(tk)) { if (cur) cur += ' '; return; }
-      var test = cur + tk;
-      if (!cur || g.measureText(test).width <= maxW) cur = test;
-      else { lines.push(cur.replace(/\s+$/, '')); cur = tk; }
-    });
-    if (cur) lines.push(cur.replace(/\s+$/, ''));
-    return lines.length ? lines : [''];
-  }
-  function drawLabel(g, text, cx, cy, maxW, availH, maxSize, minSize) {
-    var toks = text.match(/[　-鿿＀-￯]|[^\s　-鿿＀-￯]+|\s+/g) || [];
-    var size = maxSize || 44, lines, floor = minSize || 18;
-    for (; size >= floor; size -= 4) {
-      g.font = '700 ' + size + 'px ' + FONT;
-      lines = wrapTokens(g, toks, maxW);
-      if (lines.length * size * 1.25 <= availH) break;
-    }
-    var lh = Math.max(size, floor) * 1.25, y0 = cy - (lines.length - 1) * lh / 2;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    lines.forEach(function (ln, i) { g.fillText(ln, cx, y0 + i * lh); });
-  }
-  function drawCell(g, bmp, x, y, s, fit) {
-    var pad = 1, d = s - pad * 2, iw = bmp.width, ih = bmp.height;
-    g.save(); g.beginPath(); g.rect(x + pad, y + pad, d, d); g.clip();
-    if (fit === 'cover') {
-      var k = Math.max(d / iw, d / ih), w = iw * k, h = ih * k;
-      g.drawImage(bmp, x + pad + (d - w) / 2, y + pad + (d - h) / 2, w, h);
-    } else {
-      g.fillStyle = '#2a2d35'; g.fillRect(x + pad, y + pad, d, d);
-      var k2 = Math.min(d / iw, d / ih), w2 = iw * k2, h2 = ih * k2;
-      g.drawImage(bmp, x + pad + (d - w2) / 2, y + pad + (d - h2) / 2, w2, h2);
-    }
-    g.restore();
-  }
-  function drawTextCell(g, tx, x, y, s) {
-    var pad = 1, d = s - pad * 2;
-    g.fillStyle = tx.c; g.fillRect(x + pad, y + pad, d, d);
-    g.fillStyle = inkFor(tx.c);
-    drawLabel(g, tx.t, x + s / 2, y + s / 2, d - 24, d - 24, 40, 14);
-  }
-  async function exportPNG() {
-    var ranked = 0;
-    state.tiers.forEach(function (t) { ranked += t.items.length; });
-    if (!ranked) { toast('還沒有把圖片放進任何分類'); return; }
-    toast('產生圖片中…', 0);
-    await nextTick();
-    try {
-      var CELL = 200, LABEL = 220, PER = 7, W = LABEL + CELL * PER;
-      var heights = state.tiers.map(function (t) { return Math.max(1, Math.ceil(t.items.length / PER)) * CELL; });
-      var TOP = (state.title || '').trim() ? 110 : 0;
-      var H = TOP + heights.reduce(function (a, b) { return a + b; }, 0);
-      var c = document.createElement('canvas'); c.width = W; c.height = H;
-      var g = c.getContext('2d');
-      g.fillStyle = '#17181c'; g.fillRect(0, 0, W, H);
-      if (TOP) { g.fillStyle = '#ffffff'; drawLabel(g, state.title.trim(), W / 2, TOP / 2, W - 80, TOP - 24, 56, 24); }
-      var y = TOP;
-      for (var ti = 0; ti < state.tiers.length; ti++) {
-        var t = state.tiers[ti], h = heights[ti];
-        g.fillStyle = t.color; g.fillRect(0, y, LABEL, h);
-        g.fillStyle = inkFor(t.color);
-        drawLabel(g, t.name, LABEL / 2, y + h / 2, LABEL - 32, h - 24);
-        g.fillStyle = '#202228'; g.fillRect(LABEL, y, W - LABEL, h);
-        for (var i = 0; i < t.items.length; i++) {
-          var tx = state.texts[t.items[i]];
-          if (tx) { drawTextCell(g, tx, LABEL + (i % PER) * CELL, y + Math.floor(i / PER) * CELL, CELL); continue; }
-          var b = blobs.get(t.items[i]); if (!b) continue;
-          var bmp = await createImageBitmap(b);
-          drawCell(g, bmp, LABEL + (i % PER) * CELL, y + Math.floor(i / PER) * CELL, CELL, state.fit);
-          if (bmp.close) bmp.close();
-        }
-        g.fillStyle = '#0d0e10'; g.fillRect(0, y + h - 2, W, 2);
-        y += h;
-      }
-      var out = await new Promise(function (r) { c.toBlob(r, 'image/png'); });
-      c.width = 0; c.height = 0;
-      if (!out) throw new Error('encode');
-      var u = URL.createObjectURL(out);
-      var box = el('div');
-      box.innerHTML = '<h2>匯出圖片</h2><p class="hint">長按圖片（電腦按右鍵）即可儲存到相簿或下載。</p>';
-      var im = document.createElement('img'); im.className = 'export-img'; im.src = u; im.alt = 'Tier list 匯出圖片';
-      box.append(im);
-      var row = el('div', 'row end'); row.append(el('span'));
-      var done = el('button', 'btn primary'); done.type = 'button'; done.textContent = '關閉';
-      done.addEventListener('click', closeSheet); row.append(done); box.append(row);
-      openSheet(box, function () { URL.revokeObjectURL(u); });
-      toast('已產生圖片', 1500);
-    } catch (e) {
-      toast('匯出失敗，可能是圖片太多導致記憶體不足');
-    }
-  }
+/* ========= 每行項目數（每種檢視各自記住；0 = 自動） ========= */
+const MAXCOLS = { cards: 8, list: 6, icons: 14 };
+function loadCols() {
+  try { const v = JSON.parse(localStorage.getItem("toolHubCols")); if (v && typeof v === "object") return { cards: +v.cards || 0, list: +v.list || 0, icons: +v.icons || 0 }; } catch (e) {}
+  return { cards: 0, list: 0, icons: 0 };
+}
+function saveCols() { try { localStorage.setItem("toolHubCols", JSON.stringify(state.cols)); } catch (e) {} }
+function syncCols() {
+  const v = state.view || "cards", inp = $("cols");
+  inp.max = MAXCOLS[v];
+  const n = Math.min(state.cols[v] || 0, MAXCOLS[v]);
+  inp.value = n;
+  $("colsOut").textContent = n ? n + " 個" : "自動";
+}
+$("cols").addEventListener("input", e => {
+  state.cols[state.view || "cards"] = +e.target.value;
+  saveCols(); syncCols(); applyGridClass();
+});
+$("setBtn").addEventListener("click", () => {
+  const open = $("setPanel").hidden;
+  $("setPanel").hidden = !open;
+  $("setBtn").setAttribute("aria-expanded", String(open));
+});
+/* 把畫面上（可能經過搜尋或標籤篩選）的新順序，放回完整排序中原本屬於這些項目的位置 */
+function commitNames(shown) {
+  const set = new Set(shown); let k = 0;
+  state.order = orderedTools().map(t => t.name).map(n => (set.has(n) ? shown[k++] : n));
+  saveOrder();
+}
+function commitFromDom() { commitNames([...$("grid").children].map(c => c.dataset.name)); }
 
-  /* ---------- wiring ---------- */
-  var fileIn = $('#file');
-  $('#btnImport').addEventListener('click', function () { fileIn.click(); });
-  $('#hintImport').addEventListener('click', function () { fileIn.click(); });
-  fileIn.addEventListener('change', function () {
-    var fl = Array.prototype.slice.call(fileIn.files);
-    fileIn.value = '';
-    if (fl.length) importFiles(fl);
+/* 拖曳時卡片跟著手指移動，用一條線標示放開後的位置；放開才真正換順序（不在拖曳中即時對調，避免亂跳） */
+let drag = null;
+function startDrag(e, li) {
+  if (e.button) return;
+  e.preventDefault();
+  const kids = [...$("grid").children];
+  drag = {
+    li, kids, pid: e.pointerId, from: kids.indexOf(li), to: kids.indexOf(li),
+    rects: kids.map(c => { const r = c.getBoundingClientRect(); return { l: r.left + scrollX, t: r.top + scrollY, w: r.width, h: r.height }; }),
+    sx: e.clientX, sy: e.clientY, sScrollX: scrollX, sScrollY: scrollY,
+    cx: e.clientX, cy: e.clientY, line: el("div", "drop-line")
+  };
+  document.body.append(drag.line);
+  li.classList.add("dragging");
+  document.body.style.userSelect = "none";
+  window.addEventListener("pointermove", onDragMove);
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", cancelDrag);
+  requestAnimationFrame(dragTick);
+}
+function onDragMove(e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  drag.cx = e.clientX; drag.cy = e.clientY;
+  dragUpdate();
+}
+function dragUpdate() {
+  const d = drag, px = d.cx + scrollX, py = d.cy + scrollY;
+  d.li.style.transform = "translate(" + (d.cx - d.sx + scrollX - d.sScrollX) + "px," + (d.cy - d.sy + scrollY - d.sScrollY) + "px)";
+  let hit = 0, best = Infinity;
+  d.rects.forEach((r, i) => {
+    const dx = Math.max(r.l - px, 0, px - (r.l + r.w)), dy = Math.max(r.t - py, 0, py - (r.t + r.h));
+    const dist = dx * dx + dy * dy;
+    if (dist < best) { best = dist; hit = i; }
   });
-  $('#btnAdd').addEventListener('click', function () {
-    var nt = { id: uid(), name: '新分類', color: TIER_COLORS[state.tiers.length % TIER_COLORS.length], items: [] };
-    state.tiers.push(nt); render(); saveSoon(); openTierSheet(nt.id);
-  });
-  $('#btnExport').addEventListener('click', exportPNG);
-  $('#btnText').addEventListener('click', openAddText);
-  $('#listTitle').addEventListener('input', function () {
-    state.title = this.value.slice(0, 60);
-    saveSoon();
-  });
-  $('#btnOpts').addEventListener('click', openOptions);
-  $('#clearSamples').addEventListener('click', function () {
-    var ids = state.samples.slice(), set = new Set(ids);
-    Array.prototype.forEach.call(document.querySelectorAll('.item'), function (n) { if (set.has(n.dataset.id)) n.remove(); });
-    ids.forEach(removeImage);
-    state.samples = [];
-    syncFromDOM(); saveSoon();
-  });
-  function hasFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; }
-  window.addEventListener('dragover', function (e) { if (hasFiles(e)) e.preventDefault(); });
-  window.addEventListener('drop', function (e) {
-    if (hasFiles(e)) { e.preventDefault(); importFiles(e.dataTransfer.files); }
-  });
+  const r = d.rects[hit];
+  if (hit === d.from) { d.to = d.from; d.line.style.display = "none"; return; }
+  /* 同一排還有別張卡片時，以左右判斷前後；否則以上下判斷 */
+  const sameRow = d.rects.some((o, i) => i !== hit && Math.min(o.t + o.h, r.t + r.h) - Math.max(o.t, r.t) > r.h / 2);
+  const after = sameRow ? px > r.l + r.w / 2 : py > r.t + r.h / 2;
+  const ins = hit + (after ? 1 : 0);
+  d.to = ins > d.from ? ins - 1 : ins;
+  const st = d.line.style;
+  if (d.to === d.from) { st.display = "none"; return; }
+  st.display = "block";
+  if (sameRow) { st.left = (after ? r.l + r.w + 5 : r.l - 7) + "px"; st.top = r.t + "px"; st.width = "3px"; st.height = r.h + "px"; }
+  else { st.left = r.l + "px"; st.top = (after ? r.t + r.h + 5 : r.t - 7) + "px"; st.width = r.w + "px"; st.height = "3px"; }
+}
+function dragTick() {
+  if (!drag) return;
+  if (drag.cy < 70) window.scrollBy(0, -12); else if (drag.cy > window.innerHeight - 70) window.scrollBy(0, 12);
+  dragUpdate();
+  requestAnimationFrame(dragTick);
+}
+function dragCleanup(d) {
+  window.removeEventListener("pointermove", onDragMove);
+  window.removeEventListener("pointerup", endDrag);
+  window.removeEventListener("pointercancel", cancelDrag);
+  d.line.remove();
+  d.li.style.transform = "";
+  d.li.classList.remove("dragging");
+  document.body.style.userSelect = "";
+}
+function endDrag() {
+  if (!drag) return;
+  const d = drag; drag = null;
+  dragCleanup(d);
+  if (d.to !== d.from) {
+    const names = d.kids.map(c => c.dataset.name);
+    names.splice(d.to, 0, names.splice(d.from, 1)[0]);
+    commitNames(names);
+  }
+  renderCards();
+}
+function cancelDrag() {
+  if (!drag) return;
+  const d = drag; drag = null;
+  dragCleanup(d);
+}
+function moveByKey(e, li) {
+  const dir = (e.key === "ArrowUp" || e.key === "ArrowLeft") ? -1 : (e.key === "ArrowDown" || e.key === "ArrowRight") ? 1 : 0;
+  if (!dir) return;
+  e.preventDefault();
+  const sib = dir < 0 ? li.previousElementSibling : li.nextElementSibling;
+  if (!sib) return;
+  if (dir < 0) sib.before(li); else sib.after(li);
+  const name = li.dataset.name;
+  commitFromDom();
+  renderCards();
+  const h = [...$("grid").children].find(c => c.dataset.name === name);
+  if (h) h.querySelector(".handle").focus();
+}
+$("sortBtn").addEventListener("click", () => {
+  state.sorting = !state.sorting;
+  $("sortBtn").setAttribute("aria-pressed", String(state.sorting));
+  $("sortBtn").textContent = state.sorting ? "完成" : "排序";
+  applyGridClass();
+  renderCards();
+});
+$("sortReset").addEventListener("click", () => { state.order = []; saveOrder(); renderCards(); });
 
-  /* ---------- init ---------- */
-  (async function init() {
-    db = await openDB();
-    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }
-    var saved = null;
-    if (db) {
-      try {
-        saved = await idb('kv', 'readonly', function (s) { return s.get('state'); });
-        await loadImages();
-      } catch (e) { db = null; saved = null; }
-    }
-    if (saved && saved.v === 1) state = sanitize(saved);
-    else { state = defaultState(); await seedSamples(); }
-    applyPrefs();
-    render();
-    $('#listTitle').value = state.title || '';
-    if (!window.Sortable) toast('拖曳元件載入失敗，請檢查網路後重新整理', 6000);
-    else if (!db) toast('這個環境無法儲存資料，重新整理後圖片會消失', 6000);
-    saveSoon();
-  })();
-})();
+setView(getView());
+
+document.title = CONFIG.title;
+$("siteTitle").textContent = CONFIG.title;
+$("eyebrow").textContent = CONFIG.eyebrow;
+$("lede").textContent = CONFIG.lede;
+if (CONFIG.sheetEditUrl) { const a = $("sheetLink"); a.href = CONFIG.sheetEditUrl; a.hidden = false; }
+
+loadTools().then(({ tools, source }) => {
+  state.tools = tools;
+  $("src").textContent = source;
+  renderChips();
+  renderCards();
+});
 </script>
-
 </body>
 </html>
